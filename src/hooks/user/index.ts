@@ -202,26 +202,3 @@ export function useUserChangePassword(id: number) {
   });
 }
 
-export function useUserDelete(id: number) {
-  const qc = useQueryClient();
-  const { fetchWithAuth } = useAuthContext();
-
-  return useMutation({
-    mutationFn: () =>
-      request<UserResponseDto>(fetchWithAuth, `${BASE_URL}/${id}`, {
-        method: "DELETE",
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["users"] });
-      qc.invalidateQueries({ queryKey: ["user", id] });
-      enqueueSnackbar("User deleted successfully", {
-        variant: "success",
-      });
-    },
-    onError: (err: Error) => {
-      enqueueSnackbar(err.message, {
-        variant: "error",
-      });
-    },
-  });
-}

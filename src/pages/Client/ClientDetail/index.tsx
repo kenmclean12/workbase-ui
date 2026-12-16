@@ -13,6 +13,7 @@ import {
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ClientDetailsDialog } from "../../../components/ClientDetailsDialog";
+import { InviteUsersButton } from "../../../components/InviteUsersButton";
 import { IS_CLIENT_USER } from "../../../config/appMode";
 import { RequestDetailDialog } from "../../../components/RequestDetailDialog";
 import { RequestKanbanCard } from "../../../components/RequestKanbanCard";
@@ -179,15 +180,19 @@ export function ClientDetail() {
               </Tooltip>
             </Box>
           </Box>
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<BusinessOutlined />}
-            onClick={() => setIsClientDetailsOpen(true)}
-            sx={{ flexShrink: 0, ml: "auto" }}
-          >
-            Details
-          </Button>
+          <Stack direction="row" spacing={1} sx={{ flexShrink: 0, ml: "auto" }}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<BusinessOutlined />}
+              onClick={() => setIsClientDetailsOpen(true)}
+            >
+              Details
+            </Button>
+            {!IS_CLIENT_USER ? (
+              <InviteUsersButton clientId={client.id} clientName={client.name} />
+            ) : null}
+          </Stack>
         </Box>
       </Paper>
       <Paper

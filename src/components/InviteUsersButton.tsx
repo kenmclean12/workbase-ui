@@ -28,18 +28,56 @@ const roles = [
 
 const MAX_EMAIL_LENGTH = 50;
 
-export function InviteUsersButton() {
+type InviteUsersButtonProps = {
+  /** Associates every invite with this client when inviting from its detail page. */
+  clientId?: number;
+  clientName?: string;
+};
+
+type InviteUsersDialogProps = InviteUsersButtonProps & {
+  open: boolean;
+  onClose: () => void;
+};
+
+export function InviteUsersButton({ clientId, clientName }: InviteUsersButtonProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button variant="contained" size="small" startIcon={<Add />} onClick={() => setOpen(true)}>
+        Invite Users
+      </Button>
+      <InviteUsersDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        clientId={clientId}
+        clientName={clientName}
+      />
+    </>
+  );
+}
+
+/**
+ * Reusable invite dialog. Pass a clientId to automatically attach all invites
+ * to that client (for example, from the internal client-detail screen).
+ */
+export function InviteUsersDialog({
+  open,
+  onClose,
+  clientId,
+  clientName,
+}: InviteUsersDialogProps) {
   const { user } = useAuthContext();
   const { data: users = [] } = useUsersGetAll();
   const inviter = user ?? users[0] ?? null;
-  const [open, setOpen] = useState(false);
   const [emailText, setEmailText] = useState("");
   const [role, setRole] = useState(2);
   const [submitted, setSubmitted] = useState(false);
   const inviteUsers = useUserInviteCreate({ onSuccess: close });
+  const targetClientId = clientId ?? (IS_CLIENT_USER ? user?.clientId : undefined);
 
   function close() {
-    setOpen(false);
+    onClose();
     setEmailText("");
     setRole(2);
     setSubmitted(false);
@@ -64,7 +102,7 @@ export function InviteUsersButton() {
     hasInvalidEmail ||
     hasTooLongEmail ||
     !inviter?.id ||
-    (IS_CLIENT_USER && !user?.clientId);
+    (IS_CLIENT_USER && !targetClientId);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,17 +112,13 @@ export function InviteUsersButton() {
     inviteUsers.mutate({
       emails: validEmails,
       role,
-      ...(IS_CLIENT_USER && user?.clientId ? { clientId: user.clientId } : {}),
+      ...(targetClientId ? { clientId: targetClientId } : {}),
       invitedByUserId: inviter.id,
     });
   };
 
   return (
-    <>
-      <Button variant="contained" size="small" startIcon={<Add />} onClick={() => setOpen(true)}>
-        Invite Users
-      </Button>
-      <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
         <DialogTitle sx={{ pr: 6, pb: 1, color: "text.primary", fontWeight: 700 }}>
           Invite Users
           <IconButton
@@ -153,9 +187,9 @@ export function InviteUsersButton() {
                   ))}
                 </Select>
               </Box>
-              {IS_CLIENT_USER ? (
+              {targetClientId ? (
                 <Typography variant="caption" color="text.secondary">
-                  These invitations will be associated with your organization.
+                  These invitations will be associated with {clientName ?? "this client"}.
                 </Typography>
               ) : null}
             </Stack>
@@ -174,7 +208,6 @@ export function InviteUsersButton() {
             </Button>
           </DialogActions>
         </Box>
-      </Dialog>
-    </>
+    </Dialog>
   );
 }
